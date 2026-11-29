@@ -9,9 +9,14 @@ from datetime import date, time
 from uuid import UUID
 
 import uvicorn
-from fastapi import Depends, FastAPI, Form, Request, status
+from fastapi import Depends, FastAPI, Form, Request, Response, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.background import BackgroundTask
@@ -26,7 +31,11 @@ from src.report import Report
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="PAWS Web")
+app = FastAPI(
+    title="PAWS API",
+    description="API и веб-интерфейс автоматизации отчётности по рабочим сменам.",
+    version="0.1.0",
+)
 
 app.include_router(auth_router)
 app.include_router(employees_router)
@@ -34,8 +43,21 @@ app.include_router(shifts_router)
 app.include_router(reports_router)
 
 
+@app.get(
+    "/health",
+    tags=["system"],
+    summary="Проверка работоспособности",
+    description="Возвращает статус доступности веб-приложения.",
+)
+async def health_check() -> dict[str, str]:
+    """Возвращает статус работоспособности сервиса."""
+    return {"status": "ok"}
+
+
 @app.exception_handler(ValueError)
-async def value_error_handler(request: Request, exc: ValueError):
+async def value_error_handler(
+    request: Request, exc: ValueError
+) -> JSONResponse | RedirectResponse:
     """Глобальный перехватчик ValueError из сервисного слоя."""
     error_msg = str(exc).lower()
 
@@ -64,7 +86,9 @@ async def value_error_handler(request: Request, exc: ValueError):
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError):
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse | RedirectResponse:
     """
     Глобальный перехватчик ошибок валидации Pydantic (422).
     Форматирует стандартный список ошибок FastAPI в единую понятную строку.
@@ -78,7 +102,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
     if request.url.path.startswith("/api/"):
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": detail_str},
         )
 
@@ -108,18 +132,18 @@ def get_current_user(request: Request) -> str | None:
     return request.session.get("user")
 
 
-@app.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request):
+@app.get("/login", response_class=HTMLResponse, include_in_schema=False)
+async def login_page(request: Request) -> HTMLResponse:
     """Отображает страницу входа."""
     return templates.TemplateResponse(
         request=request, name="login.html", context={"title": "Вход в PAWS"}
     )
 
 
-@app.post("/login")
+@app.post("/login", include_in_schema=False)
 async def login_post(
     request: Request, username: str = Form(...), password: str = Form(...)
-):
+) -> Response:
     """Обрабатывает данные формы авторизации."""
     try:
         user = auth_manager.login(username, password)
@@ -135,20 +159,20 @@ async def login_post(
         )
 
 
-@app.get("/logout")
-async def logout(request: Request):
+@app.get("/logout", include_in_schema=False)
+async def logout(request: Request) -> RedirectResponse:
     """Очищает сессию пользователя и выходит из аккаунта."""
     request.session.clear()
     return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def dashboard(
     request: Request,
     employee_id: str | None = None,
     error: str | None = None,
-    current_user: str = Depends(get_current_user),
-):
+    current_user: str | None = Depends(get_current_user),
+) -> Response:
     """Отображает дашборд управления сменами."""
     if not current_user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
@@ -176,7 +200,7 @@ async def dashboard(
     )
 
 
-@app.post("/shifts/add")
+@app.post("/shifts/add", include_in_schema=False)
 async def add_shift(
     request: Request,
     employee_id: str = Form(...),
@@ -184,8 +208,8 @@ async def add_shift(
     time_start: str = Form(...),
     time_end: str = Form(...),
     description: str = Form(""),
-    current_user: str = Depends(get_current_user),
-):
+    current_user: str | None = Depends(get_current_user),
+) -> RedirectResponse:
     """Добавляет новую смену через веб-интерфейс."""
     if not current_user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
@@ -218,12 +242,12 @@ async def add_shift(
     return RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
 
 
-@app.get("/employees", response_class=HTMLResponse)
+@app.get("/employees", response_class=HTMLResponse, include_in_schema=False)
 async def employees_page(
     request: Request,
     error: str | None = None,
-    current_user: str = Depends(get_current_user),
-):
+    current_user: str | None = Depends(get_current_user),
+) -> Response:
     """Отображает список всех сотрудников."""
     if not current_user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
@@ -240,13 +264,13 @@ async def employees_page(
     )
 
 
-@app.post("/employees/add")
+@app.post("/employees/add", include_in_schema=False)
 async def add_employee(
     request: Request,
     full_name: str = Form(...),
     position: str = Form(""),
-    current_user: str = Depends(get_current_user),
-):
+    current_user: str | None = Depends(get_current_user),
+) -> RedirectResponse:
     """Создает нового сотрудника через веб-интерфейс."""
     if not current_user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
@@ -290,12 +314,12 @@ def export_response(
     )
 
 
-@app.get("/reports", response_class=HTMLResponse)
+@app.get("/reports", response_class=HTMLResponse, include_in_schema=False)
 async def reports_page(
     request: Request,
     error: str | None = None,
-    current_user: str = Depends(get_current_user),
-):
+    current_user: str | None = Depends(get_current_user),
+) -> Response:
     """Отображает страницу управления отчетами."""
     if not current_user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
@@ -313,15 +337,15 @@ async def reports_page(
     )
 
 
-@app.post("/reports/generate")
+@app.post("/reports/generate", include_in_schema=False)
 async def generate_report_ui(
     request: Request,
     date_from: str = Form(...),
     date_to: str = Form(...),
     employee_id: str = Form(""),
     export_format: str = Form(""),
-    current_user: str = Depends(get_current_user),
-):
+    current_user: str | None = Depends(get_current_user),
+) -> Response:
     """Генерирует отчет через веб-интерфейс."""
     if not current_user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
@@ -339,7 +363,6 @@ async def generate_report_ui(
         )
 
     employees = paws_core.list_employees()
-
     try:
         d_from = date.fromisoformat(date_from)
         d_to = date.fromisoformat(date_to)
@@ -370,7 +393,7 @@ async def generate_report_ui(
             url=f"/reports?error={error_msg}",
             status_code=status.HTTP_302_FOUND,
         )
-    except Exception:
+    except (OSError, RuntimeError):
         logger.exception("Ошибка при формировании отчёта")
         error_msg = urllib.parse.quote("Системная ошибка при генерации отчета.")
         return RedirectResponse(
