@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 
-CONFLICT_MARKERS = ("пересекается", "совпадает", "уже существует")
+CONFLICT_MARKERS = ("пересекается", "совпадает", "уже существует", "уже есть")
 NOT_FOUND_MARKER = "не найден"
 
 

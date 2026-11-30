@@ -1,4 +1,5 @@
 from datetime import date, time
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -43,6 +44,35 @@ class EmployeeCreateRequest(BaseModel):
     @classmethod
     def strip_strings(cls, v: str) -> str:
         """Очищает строки от начальных и конечных пробелов."""
+        return v.strip()
+
+
+class UserCreateRequest(BaseModel):
+    """Модель запроса для создания учётной записи пользователя."""
+
+    username: str = Field(
+        ...,
+        min_length=3,
+        max_length=30,
+        description="Логин нового пользователя",
+        examples=["sidorov"],
+    )
+    password: str = Field(
+        ..., min_length=4, max_length=64, description="Пароль", examples=["worker123"]
+    )
+    employee_id: UUID = Field(
+        ...,
+        description="ID сотрудника, к которому привязана учётная запись",
+        examples=["123e4567-e89b-12d3-a456-426614174000"],
+    )
+    role: Literal["admin", "manager", "employee"] = Field(
+        ..., description="Роль пользователя", examples=["employee"]
+    )
+
+    @field_validator("username")
+    @classmethod
+    def strip_username(cls, v: str) -> str:
+        """Очищает логин от лишних пробелов."""
         return v.strip()
 
 

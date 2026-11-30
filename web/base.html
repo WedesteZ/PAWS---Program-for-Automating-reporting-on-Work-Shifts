@@ -32,6 +32,9 @@
             <a href="/">Смены</a>
             <a href="/employees">Сотрудники</a>
             <a href="/reports">Отчеты</a>
+            {% if request.session.get('role') == 'admin' %}
+            <a href="/users">Пользователи</a>
+            {% endif %}
             <span style="margin-left: 20px; color: #bdc3c7;">| Пользователь: {{ username }}</span>
             <a href="/logout" style="color: #e74c3c;">Выход</a>
         </div>

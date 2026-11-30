@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if error %}
+<div class="error-msg">{{ error }}</div>
+{% endif %}
+    <h2>Пользователи системы</h2>
+    <hr style="border: 0; border-top: 1px solid #eee; margin-bottom: 20px;">
+
+    <div style="background: #f9f9f9; padding: 20px; border-radius: 6px; margin-bottom: 30px; border: 1px solid #e1e1e1;">
+        <h3>Создать учётную запись</h3>
+        <form method="POST" action="/users/add" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label>Логин:</label>
+                <input type="text" name="username" placeholder="sidorov" required minlength="3" maxlength="30">
+            </div>
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label>Пароль:</label>
+                <input type="password" name="password" required minlength="4" maxlength="64">
+            </div>
+            <div class="form-group" style="flex: 2; margin-bottom: 0;">
+                <label>Сотрудник:</label>
+                <select name="employee_id" required>
+                    {% for emp in employees %}
+                    <option value="{{ emp.id }}">{{ emp.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label>Роль:</label>
+                <select name="role" required>
+                    {% for role in roles %}
+                    <option value="{{ role }}">{{ role }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn" style="background: #2ecc71; height: 38px;">Создать</button>
+        </form>
+    </div>
+
+    <h3>Список пользователей</h3>
+    {% if users %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Логин</th>
+                    <th>Роль</th>
+                    <th>Сотрудник</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td><strong>{{ user.username }}</strong></td>
+                    <td>{{ user.role }}</td>
+                    <td>{{ user.employee }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p style="color: #666;">Пользователей пока нет.</p>
+    {% endif %}
+{% endblock %}

@@ -11,6 +11,8 @@ HTML_ROUTES = {
     "/employees/add",
     "/reports",
     "/reports/generate",
+    "/users",
+    "/users/add",
 }
 
 

@@ -53,4 +53,5 @@ def RoleChecker(allowed_roles: list[str]) -> Callable[[Request], str]:
 
 
 require_manager_or_admin = RoleChecker(["admin", "manager"])
+require_admin = RoleChecker(["admin"])
 CurrentSession = Annotated[SessionUser, Depends(get_current_session)]

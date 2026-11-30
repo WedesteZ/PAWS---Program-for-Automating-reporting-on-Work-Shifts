@@ -12,6 +12,19 @@ class UserResponse(BaseModel):
     role: str = Field(..., description="Роль пользователя", examples=["admin"])
 
 
+class UserAccountResponse(BaseModel):
+    """Модель ответа с данными учётной записи (без пароля)."""
+
+    model_config = ConfigDict(from_attributes=True)
+    username: str = Field(..., description="Логин пользователя", examples=["ivanov"])
+    role: str = Field(..., description="Роль пользователя", examples=["admin"])
+    employee_id: UUID = Field(
+        ...,
+        description="ID сотрудника, к которому привязана учётная запись",
+        examples=["123e4567-e89b-12d3-a456-426614174000"],
+    )
+
+
 class EmployeeResponse(BaseModel):
     """Модель ответа с публичными данными сотрудника."""
 
