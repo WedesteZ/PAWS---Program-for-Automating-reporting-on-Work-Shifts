@@ -1,4 +1,4 @@
-"""Тесты HTML-маршрутов веб-интерфейса и выгрузки отчётов (src/web/routes.py)."""
+"""Тесты HTML-маршрутов веб-интерфейса и выгрузки отчётов (src/web/)."""
 
 from datetime import date, time
 from pathlib import Path

@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.container import auth_manager, paws_core
 from src.models import Role
-from src.web.routes import session_username, templates
+from src.web.common import session_username, templates
 
 router = APIRouter(include_in_schema=False)
 

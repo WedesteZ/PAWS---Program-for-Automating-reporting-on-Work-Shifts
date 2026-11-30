@@ -58,7 +58,7 @@ def seed_demo_data(app: PawsApp, auth: AuthManager) -> None:
         time(8, 0),
         "Ночная смена, склад",
     )
-    print(f"Демо-данные загружены: {len(demo)} сотрудников, {len(demo)} пользователей")
-    print("Демо-учётные записи (логин / пароль / роль):")
-    for _, _, username, password, role in demo:
-        print(f"  {username} / {password} / {role.value}")
+    print(
+        f"Демо-данные загружены: {len(demo)} сотрудников, {len(demo)} пользователей. "
+        "Учётные записи для входа указаны в README."
+    )

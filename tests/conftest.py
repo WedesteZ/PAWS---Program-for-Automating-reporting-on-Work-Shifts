@@ -73,7 +73,10 @@ def api_mocks(monkeypatch: pytest.MonkeyPatch) -> tuple[MagicMock, MagicMock]:
         import src.api.shifts as api_shifts
         import src.api.users as api_users
         import src.container as container
-        import src.web.routes as web_routes
+        import src.web.auth as web_auth
+        import src.web.employees as web_employees
+        import src.web.reports as web_reports
+        import src.web.shifts as web_shifts
         import src.web.users as web_users
 
     mock_core = MagicMock()
@@ -81,8 +84,9 @@ def api_mocks(monkeypatch: pytest.MonkeyPatch) -> tuple[MagicMock, MagicMock]:
 
     monkeypatch.setattr(container, "paws_core", mock_core)
     monkeypatch.setattr(container, "auth_manager", mock_auth)
-    monkeypatch.setattr(web_routes, "paws_core", mock_core)
-    monkeypatch.setattr(web_routes, "auth_manager", mock_auth)
+    monkeypatch.setattr(web_auth, "auth_manager", mock_auth)
+    for web_module in (web_employees, web_reports, web_shifts):
+        monkeypatch.setattr(web_module, "paws_core", mock_core)
     monkeypatch.setattr(web_users, "paws_core", mock_core)
     monkeypatch.setattr(web_users, "auth_manager", mock_auth)
     monkeypatch.setattr(api_auth, "auth_manager", mock_auth)

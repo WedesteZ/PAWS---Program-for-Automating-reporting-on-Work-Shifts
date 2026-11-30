@@ -63,4 +63,6 @@ class ReportOrm(Base):
         ForeignKey("users.id", ondelete="RESTRICT")
     )
 
-    employees: Mapped[list["EmployeeOrm"]] = relationship(secondary="report_employees")
+    employees: Mapped[list["EmployeeOrm"]] = relationship(
+        secondary="report_employees", back_populates="reports"
+    )

@@ -13,8 +13,7 @@ from src.api.reports import router as reports_router
 from src.api.shifts import router as shifts_router
 from src.api.system import router as system_router
 from src.api.users import router as users_router
-from src.web.routes import router as web_router
-from src.web.users import router as web_users_router
+from src.web.router import router as web_router
 
 
 def create_app() -> FastAPI:
@@ -32,7 +31,6 @@ def create_app() -> FastAPI:
         reports_router,
         users_router,
         web_router,
-        web_users_router,
     ):
         app.include_router(router)
 
