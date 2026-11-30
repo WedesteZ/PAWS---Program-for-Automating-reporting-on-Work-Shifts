@@ -4,7 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.models import Employee
+from src.auth import AuthManager
+from src.models import Employee, Role
 from src.services.employees import EmployeeService
 from src.services.reports import ReportService
 from src.services.shifts import ShiftService
@@ -116,6 +117,75 @@ def test_shift_service_add_success(monkeypatch, mock_session_factory):
 
     assert shift is not None
     mock_shift_repo.add.assert_called_once()
+
+
+@pytest.fixture
+def auth_repos(monkeypatch):
+    """Подставные репозитории пользователей и сотрудников для AuthManager"""
+    users_repo = MagicMock()
+    users_repo.get_by_username.return_value = None
+    users_repo.get_by_employee_id.return_value = None
+    users_repo.add.side_effect = lambda user: user
+    emp_repo = MagicMock()
+    emp_repo.get.return_value = MagicMock()
+    monkeypatch.setattr("src.auth.UserRepository", MagicMock(return_value=users_repo))
+    monkeypatch.setattr("src.auth.EmployeeRepository", MagicMock(return_value=emp_repo))
+    return users_repo, emp_repo
+
+
+def test_auth_add_user_login_taken(auth_repos, mock_session_factory):
+    """Логин занят: ValueError"""
+    users_repo, _ = auth_repos
+    users_repo.get_by_username.return_value = MagicMock()
+
+    with pytest.raises(ValueError, match="уже существует"):
+        AuthManager(mock_session_factory).add_user(
+            "test_user", "pass123", uuid.uuid4(), Role.EMPLOYEE
+        )
+    users_repo.add.assert_not_called()
+
+
+def test_auth_add_user_already_has_account(auth_repos, mock_session_factory):
+    """У сотрудника уже есть учётная запись: ValueError"""
+    users_repo, _ = auth_repos
+    users_repo.get_by_employee_id.return_value = MagicMock()
+
+    with pytest.raises(ValueError, match="уже есть учётная запись"):
+        AuthManager(mock_session_factory).add_user(
+            "test_user", "pass123", uuid.uuid4(), Role.EMPLOYEE
+        )
+
+
+def test_auth_add_user_employee_not_found(auth_repos, mock_session_factory):
+    """Сотрудник не найден: ValueError"""
+    _, emp_repo = auth_repos
+    emp_repo.get.return_value = None
+
+    with pytest.raises(ValueError, match="не найден"):
+        AuthManager(mock_session_factory).add_user(
+            "test_user", "pass123", uuid.uuid4(), Role.EMPLOYEE
+        )
+
+
+def test_auth_add_user_invalid_password(auth_repos, mock_session_factory):
+    """Слишком короткий пароль: ValueError"""
+    with pytest.raises(ValueError, match="минимум 4 символа"):
+        AuthManager(mock_session_factory).add_user(
+            "test_user", "123", uuid.uuid4(), Role.EMPLOYEE
+        )
+
+
+def test_auth_add_user_success(auth_repos, mock_session_factory):
+    """Корректные данные: пользователь создан, пароль хранится хешем"""
+    users_repo, _ = auth_repos
+
+    user = AuthManager(mock_session_factory).add_user(
+        "test_user", "pass123", uuid.uuid4(), Role.EMPLOYEE
+    )
+
+    assert user.username == "test_user"
+    assert user.password_hash != "pass123"
+    users_repo.add.assert_called_once()
 
 
 def test_report_service_generate_invalid_dates(mock_session_factory):

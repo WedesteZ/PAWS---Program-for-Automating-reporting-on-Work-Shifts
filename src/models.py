@@ -1,7 +1,11 @@
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from enum import Enum
+
+NAME_PATTERN = re.compile(r"^[А-Яа-яЁёA-Za-z\- ]+$")
+USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_.\-]{3,30}$")
 
 
 def new_id() -> str:
@@ -30,6 +34,40 @@ class Employee:
     active: bool = True
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
+    def validate_full_name(self) -> list[str]:
+        """Проверяет ФИО. Возвращает список ошибок."""
+        errors = []
+
+        if not self.full_name:
+            errors.append("ФИО не может быть пустым")
+
+        if self.full_name and len(self.full_name.split()) < 2:
+            errors.append("Укажите фамилию и имя (минимум два слова)")
+
+        if self.full_name and len(self.full_name) > 150:
+            errors.append("ФИО не может быть длиннее 150 символов")
+
+        if self.full_name and not NAME_PATTERN.fullmatch(self.full_name):
+            errors.append("ФИО может содержать только буквы, пробелы и дефисы")
+
+        return errors
+
+    def validate_position(self) -> list[str]:
+        """Проверяет должность. Возвращает список ошибок."""
+        errors = []
+
+        if not self.position:
+            errors.append("Должность не может быть пустой")
+
+        if self.position and len(self.position) > 50:
+            errors.append("Должность не может быть длиннее 50 символов")
+
+        return errors
+
+    def validate(self) -> list[str]:
+        """Проверяет ФИО и должность. Возвращает список ошибок."""
+        return self.validate_full_name() + self.validate_position()
+
     def deactivate(self) -> None:
         """Помечает сотрудника как уволенного (неактивного)."""
         self.active = False
@@ -44,6 +82,38 @@ class User:
     employee_id: uuid.UUID
     role: Role
     id: uuid.UUID = field(default_factory=uuid.uuid4)
+
+    @staticmethod
+    def validate_username(username: str) -> list[str]:
+        """Проверяет имя пользователя. Возвращает список ошибок."""
+        errors = []
+
+        if not username:
+            errors.append("Имя пользователя не может быть пустым")
+
+        if username and not USERNAME_PATTERN.fullmatch(username):
+            errors.append(
+                "Логин может содержать только латинские буквы, "
+                "цифры и символы _ . - (3-30 символов)"
+            )
+
+        return errors
+
+    @staticmethod
+    def validate_password(password: str) -> list[str]:
+        """Проверяет пароль до хеширования. Возвращает список ошибок."""
+        errors = []
+
+        if not password:
+            errors.append("Пароль не может быть пустым")
+
+        if password and len(password) < 4:
+            errors.append("Пароль должен содержать минимум 4 символа")
+
+        if password and len(password) > 64:
+            errors.append("Пароль не может быть длиннее 64 символов")
+
+        return errors
 
 
 class ShiftStatus(Enum):
@@ -100,6 +170,18 @@ class Shift:
         if description:
             works.append(CompletedWork(description, work_date=shift_date))
         return cls(employee_id, start_at, end_at, works=works)
+
+    def validate(self) -> list[str]:
+        """Проверяет саму смену без обращения к БД. Возвращает список ошибок."""
+        errors = []
+
+        if self.start_at == self.end_at:
+            errors.append("Время начала и окончания смены совпадает")
+
+        if self.duration_hours > 24:
+            errors.append("Смена не может длиться больше 24 часов")
+
+        return errors
 
     @property
     def shift_date(self) -> date:

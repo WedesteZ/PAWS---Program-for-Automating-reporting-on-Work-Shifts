@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from src.models import Shift
 from src.repositories import EmployeeRepository, ShiftRepository
-from src.validation import validate_shift
 
 
 class ShiftService:
@@ -33,10 +32,32 @@ class ShiftService:
         with self.session_factory.begin() as session:
             employees = EmployeeRepository(session)
             shifts = ShiftRepository(session)
-            errors = validate_shift(shift, employees, shifts)
+            errors = self._collect_errors(shift, employees, shifts)
             if errors:
                 raise ValueError("; ".join(errors))
             return shifts.add(shift)
+
+    @staticmethod
+    def _collect_errors(
+        shift: Shift, employees: EmployeeRepository, shifts: ShiftRepository
+    ) -> list[str]:
+        """Проверяет смену и её связь с БД. Возвращает список ошибок."""
+        errors = []
+
+        if employees.get(shift.employee_id) is None:
+            errors.append("Сотрудник с таким ID не найден")
+
+        errors += shift.validate()
+
+        for other in shifts.find_overlapping(
+            shift.employee_id, shift.start_at, shift.end_at
+        ):
+            errors.append(
+                f"Смена пересекается с другой сменой сотрудника: "
+                f"{other.start_at:%Y-%m-%d %H:%M} - {other.end_at:%Y-%m-%d %H:%M}"
+            )
+
+        return errors
 
     def list_all(self, employee_id: uuid.UUID | None = None) -> list[Shift]:
         """Возвращает смены сотрудника (или все смены) по времени начала."""

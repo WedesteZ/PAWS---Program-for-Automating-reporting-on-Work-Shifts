@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from src.models import Employee
 from src.repositories import EmployeeRepository
-from src.validation import validate_full_name, validate_position
 
 
 class EmployeeService:
@@ -23,10 +22,10 @@ class EmployeeService:
         """
         full_name = " ".join(full_name.split())
         position = position.strip()
-        errors = validate_full_name(full_name) + validate_position(position)
+        employee = Employee(full_name=full_name, position=position)
+        errors = employee.validate()
         if errors:
             raise ValueError("; ".join(errors))
-        employee = Employee(full_name=full_name, position=position)
         with self.session_factory.begin() as session:
             return EmployeeRepository(session).add(employee)
 

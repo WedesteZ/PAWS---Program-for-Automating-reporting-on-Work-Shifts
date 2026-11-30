@@ -1,7 +1,9 @@
 import uuid
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
-from src.models import Shift
+import pytest
+
+from src.models import Employee, Shift, User
 
 
 def test_shift_from_times_normal():
@@ -77,3 +79,145 @@ def test_shift_properties(test_shift):
     assert test_shift.shift_date == date(2026, 11, 11)
     assert test_shift.time_start == time(9, 0)
     assert test_shift.time_end == time(18, 0)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Иванов Иван",
+        "Иван " + "А" * 145,
+        "Салтыков-Щедрин Михаил",
+        "John Doe",
+    ],
+)
+def test_validate_full_name_valid(name: str):
+    """Проверки корректных данных: список ошибок должен быть пустым"""
+    errors = Employee(full_name=name).validate_full_name()
+    assert not errors
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        "Иванов",
+        "А" * 151,
+        "Иван123",
+        "Иван@Иванов",
+    ],
+)
+def test_validate_full_name_invalid(name: str):
+    """Некорректное ФИО"""
+    errors = Employee(full_name=name).validate_full_name()
+    assert errors
+
+
+@pytest.mark.parametrize(
+    "position",
+    [
+        "Оператор",
+        "А" * 50,
+    ],
+)
+def test_validate_position_valid(position: str):
+    """Корректная должность"""
+    errors = Employee(full_name="Иванов Иван", position=position).validate_position()
+    assert not errors
+
+
+@pytest.mark.parametrize(
+    "position",
+    [
+        "",
+        "А" * 51,
+    ],
+)
+def test_validate_position_invalid(position: str):
+    """Некорректная должность"""
+    errors = Employee(full_name="Иванов Иван", position=position).validate_position()
+    assert errors
+
+
+@pytest.mark.parametrize(
+    "username",
+    [
+        "usr",
+        "a" * 30,
+        "user_name",
+        "user123",
+    ],
+)
+def test_validate_username_valid(username: str):
+    """Корректный логин"""
+    errors = User.validate_username(username)
+    assert not errors
+
+
+@pytest.mark.parametrize(
+    "username",
+    [
+        "ab",
+        "a" * 31,
+        "пользователь",
+        "user name",
+    ],
+)
+def test_validate_username_invalid(username: str):
+    """Некорректный логин"""
+    errors = User.validate_username(username)
+    assert errors
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "pass",
+        "a" * 64,
+    ],
+)
+def test_validate_password_valid(password: str):
+    """Корректный пароль"""
+    errors = User.validate_password(password)
+    assert not errors
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "",
+        "123",
+        "a" * 65,
+    ],
+)
+def test_validate_password_invalid(password: str):
+    """Некорректный пароль"""
+    errors = User.validate_password(password)
+    assert errors
+
+
+def test_employee_validate_valid():
+    """Корректные ФИО и должность дают пустой список ошибок"""
+    assert not Employee(full_name="Иванов Иван", position="Оператор").validate()
+
+
+def test_employee_validate_collects_all_errors():
+    """validate() объединяет ошибки ФИО и должности"""
+    errors = Employee(full_name="Иванов", position="").validate()
+    assert len(errors) == 2
+
+
+def test_shift_validate_valid(test_shift):
+    """Корректная смена даёт пустой список ошибок"""
+    assert not test_shift.validate()
+
+
+def test_shift_validate_equal_start_end(test_shift):
+    """Совпадение начала и окончания даёт ошибку"""
+    test_shift.end_at = test_shift.start_at
+    assert test_shift.validate()
+
+
+def test_shift_validate_too_long(test_shift):
+    """Смена больше 24 часов даёт ошибку"""
+    test_shift.end_at = test_shift.start_at + timedelta(hours=25)
+    assert test_shift.validate()
