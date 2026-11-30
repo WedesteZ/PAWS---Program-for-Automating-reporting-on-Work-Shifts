@@ -27,6 +27,10 @@ class PawsApp:
         """Возвращает список всех сотрудников."""
         return self.employees.list_all()
 
+    def deactivate_employee(self, employee_id: uuid.UUID) -> None:
+        """Деактивирует сотрудника."""
+        self.employees.deactivate(employee_id)
+
     def add_shift(
         self,
         employee_id: uuid.UUID,
