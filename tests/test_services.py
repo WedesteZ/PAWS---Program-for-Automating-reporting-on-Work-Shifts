@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.auth import AuthManager
 from src.models import Employee, Role
+from src.services.auth import AuthManager
 from src.services.employees import EmployeeService
 from src.services.reports import ReportService
 from src.services.shifts import ShiftService
@@ -128,8 +128,12 @@ def auth_repos(monkeypatch):
     users_repo.add.side_effect = lambda user: user
     emp_repo = MagicMock()
     emp_repo.get.return_value = MagicMock()
-    monkeypatch.setattr("src.auth.UserRepository", MagicMock(return_value=users_repo))
-    monkeypatch.setattr("src.auth.EmployeeRepository", MagicMock(return_value=emp_repo))
+    monkeypatch.setattr(
+        "src.services.auth.UserRepository", MagicMock(return_value=users_repo)
+    )
+    monkeypatch.setattr(
+        "src.services.auth.EmployeeRepository", MagicMock(return_value=emp_repo)
+    )
     return users_repo, emp_repo
 
 

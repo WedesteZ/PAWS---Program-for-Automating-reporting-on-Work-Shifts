@@ -1,6 +1,6 @@
 # ER-диаграмма PAWS
 
-Схема БД PostgreSQL. Источник: `src/orm_models.py` и миграция `migrations/versions/b7f0d4e4825f_initial_schema.py`.
+Схема БД PostgreSQL. Источник: `src/orm/` и миграция `migrations/versions/b7f0d4e4825f_initial_schema.py`.
 
 ```mermaid
 erDiagram

@@ -1,8 +1,8 @@
 """Контейнер зависимостей приложения."""
 
 from src.app import PawsApp
-from src.auth import AuthManager
 from src.demo import seed_demo_data
+from src.services.auth import AuthManager
 
 paws_core = PawsApp()
 auth_manager = AuthManager()
