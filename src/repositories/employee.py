@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from src.models import Employee
 from src.orm import EmployeeOrm
+from src.repositories.base import EmployeeRepository
 
 
 def employee_to_domain(row: EmployeeOrm) -> Employee:
@@ -23,7 +24,7 @@ def employee_to_domain(row: EmployeeOrm) -> Employee:
     )
 
 
-class EmployeeRepository:
+class SqlEmployeeRepository(EmployeeRepository):
     """Доступ к сотрудникам в базе данных."""
 
     def __init__(self, session: Session) -> None:

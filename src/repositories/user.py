@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from src.models import Role, User
 from src.orm import UserOrm
+from src.repositories.base import UserRepository
 
 
 def user_to_domain(row: UserOrm) -> User:
@@ -20,7 +21,7 @@ def user_to_domain(row: UserOrm) -> User:
     )
 
 
-class UserRepository:
+class SqlUserRepository(UserRepository):
     """Доступ к учётным записям пользователей в базе данных."""
 
     def __init__(self, session: Session) -> None:

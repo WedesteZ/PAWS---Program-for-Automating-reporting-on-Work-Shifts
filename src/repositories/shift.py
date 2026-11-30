@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from src.models import CompletedWork, Shift, ShiftStatus
 from src.orm import CompletedWorkOrm, ShiftOrm
+from src.repositories.base import ShiftRepository
 
 
 def work_to_domain(row: CompletedWorkOrm) -> CompletedWork:
@@ -33,7 +34,7 @@ def shift_to_domain(row: ShiftOrm) -> Shift:
     )
 
 
-class ShiftRepository:
+class SqlShiftRepository(ShiftRepository):
     """Доступ к сменам и выполненным работам в базе данных."""
 
     def __init__(self, session: Session) -> None:

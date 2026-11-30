@@ -1,16 +1,23 @@
 """Сервис сотрудников."""
 
+from collections.abc import Callable
+
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.models import Employee
-from src.repositories import EmployeeRepository
+from src.repositories import EmployeeRepository, SqlEmployeeRepository
 
 
 class EmployeeService:
     """Бизнес-логика работы с сотрудниками."""
 
-    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        employee_repo: Callable[[Session], EmployeeRepository] = SqlEmployeeRepository,
+    ) -> None:
         self.session_factory = session_factory
+        self.employee_repo = employee_repo
 
     def add(self, full_name: str, position: str = "") -> Employee:
         """Создаёт сотрудника после проверки ФИО и должности.
@@ -27,9 +34,9 @@ class EmployeeService:
         if errors:
             raise ValueError("; ".join(errors))
         with self.session_factory.begin() as session:
-            return EmployeeRepository(session).add(employee)
+            return self.employee_repo(session).add(employee)
 
     def list_all(self) -> list[Employee]:
         """Возвращает всех сотрудников, отсортированных по ФИО."""
         with self.session_factory() as session:
-            return EmployeeRepository(session).list_all()
+            return self.employee_repo(session).list_all()

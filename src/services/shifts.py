@@ -1,19 +1,32 @@
 """Сервис рабочих смен."""
 
 import uuid
+from collections.abc import Callable
 from datetime import date, time
 
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.models import Shift
-from src.repositories import EmployeeRepository, ShiftRepository
+from src.repositories import (
+    EmployeeRepository,
+    ShiftRepository,
+    SqlEmployeeRepository,
+    SqlShiftRepository,
+)
 
 
 class ShiftService:
     """Бизнес-логика работы со сменами."""
 
-    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        employee_repo: Callable[[Session], EmployeeRepository] = SqlEmployeeRepository,
+        shift_repo: Callable[[Session], ShiftRepository] = SqlShiftRepository,
+    ) -> None:
         self.session_factory = session_factory
+        self.employee_repo = employee_repo
+        self.shift_repo = shift_repo
 
     def add(
         self,
@@ -30,8 +43,8 @@ class ShiftService:
         """
         shift = Shift.from_times(employee_id, shift_date, start, end, description)
         with self.session_factory.begin() as session:
-            employees = EmployeeRepository(session)
-            shifts = ShiftRepository(session)
+            employees = self.employee_repo(session)
+            shifts = self.shift_repo(session)
             errors = self._collect_errors(shift, employees, shifts)
             if errors:
                 raise ValueError("; ".join(errors))
@@ -62,4 +75,4 @@ class ShiftService:
     def list_all(self, employee_id: uuid.UUID | None = None) -> list[Shift]:
         """Возвращает смены сотрудника (или все смены) по времени начала."""
         with self.session_factory() as session:
-            return ShiftRepository(session).list_all(employee_id)
+            return self.shift_repo(session).list_all(employee_id)

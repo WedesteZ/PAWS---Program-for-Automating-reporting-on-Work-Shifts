@@ -1,6 +1,7 @@
 """Сервис отчётов."""
 
 import uuid
+from collections.abc import Callable
 from datetime import date
 
 from sqlalchemy.orm import Session, sessionmaker
@@ -8,14 +9,26 @@ from sqlalchemy.orm import Session, sessionmaker
 from src.export import get_exporter
 from src.models import Employee, Report
 from src.report import ReportBuilder
-from src.repositories import EmployeeRepository, ShiftRepository
+from src.repositories import (
+    EmployeeRepository,
+    ShiftRepository,
+    SqlEmployeeRepository,
+    SqlShiftRepository,
+)
 
 
 class ReportService:
     """Формирование и экспорт отчётов по сменам."""
 
-    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        employee_repo: Callable[[Session], EmployeeRepository] = SqlEmployeeRepository,
+        shift_repo: Callable[[Session], ShiftRepository] = SqlShiftRepository,
+    ) -> None:
         self.session_factory = session_factory
+        self.employee_repo = employee_repo
+        self.shift_repo = shift_repo
 
     def generate(
         self,
@@ -31,10 +44,10 @@ class ReportService:
         if date_from > date_to:
             raise ValueError("Дата начала периода позже даты окончания")
         with self.session_factory() as session:
-            shifts = ShiftRepository(session).list_between(
+            shifts = self.shift_repo(session).list_between(
                 date_from, date_to, employee_id
             )
-            employees = {e.id: e for e in EmployeeRepository(session).list_all()}
+            employees = {e.id: e for e in self.employee_repo(session).list_all()}
 
         builder = ReportBuilder()
         builder.add_header(self._title(employee_id, employees), date_from, date_to)

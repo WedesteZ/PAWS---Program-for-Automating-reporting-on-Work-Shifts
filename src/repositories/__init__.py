@@ -1,7 +1,19 @@
-"""Репозитории PAWS, по одному модулю на сущность."""
+"""Репозитории PAWS: абстрактные контракты и реализации на SQLAlchemy."""
 
-from src.repositories.employee import EmployeeRepository
-from src.repositories.shift import ShiftRepository
-from src.repositories.user import UserRepository
+from src.repositories.base import (
+    EmployeeRepository,
+    ShiftRepository,
+    UserRepository,
+)
+from src.repositories.employee import SqlEmployeeRepository
+from src.repositories.shift import SqlShiftRepository
+from src.repositories.user import SqlUserRepository
 
-__all__ = ["EmployeeRepository", "ShiftRepository", "UserRepository"]
+__all__ = [
+    "EmployeeRepository",
+    "ShiftRepository",
+    "SqlEmployeeRepository",
+    "SqlShiftRepository",
+    "SqlUserRepository",
+    "UserRepository",
+]
