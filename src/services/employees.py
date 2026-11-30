@@ -1,6 +1,7 @@
 """Сервис сотрудников."""
 
 from collections.abc import Callable
+from uuid import UUID
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -40,3 +41,24 @@ class EmployeeService:
         """Возвращает всех сотрудников, отсортированных по ФИО."""
         with self.session_factory() as session:
             return self.employee_repo(session).list_all()
+
+    def deactivate(self, employee_id: UUID) -> None:
+        """Деактивирует сотрудника по его ID.
+
+        Raises:
+            ValueError: если сотрудник не найден или уже деактивирован.
+        """
+        with self.session_factory.begin() as session:
+            repo = self.employee_repo(session)
+
+            # Убедитесь, что в репозитории (SqlEmployeeRepository) реализован метод get_by_id
+            employee = repo.get_by_id(employee_id)
+
+            if not employee:
+                raise ValueError(f"Сотрудник с ID {employee_id} не найден.")
+
+            if not employee.is_active:
+                raise ValueError("Сотрудник уже деактивирован.")
+
+            employee.deactivate()
+            # session.begin() автоматически выполнит commit() при успешном выходе из блока with
