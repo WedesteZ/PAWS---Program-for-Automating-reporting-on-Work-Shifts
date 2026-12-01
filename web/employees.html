@@ -48,14 +48,14 @@
                     <td style="word-wrap: break-word; max-width: 150px; overflow: hidden;">{{ emp.position or 'Не указана' }}</td>
                     <td style="word-wrap: break-word; max-width: 150px; overflow: hidden; font-size: 0.85em; color: #666;">{{ emp.id }}</td>
                     <td style="text-align: right;">
-                        {% if emp.is_active %}
+                        {% if emp.active %}
                             <span style="display: inline-block; padding: 2px 8px; font-size: 0.8em; color: #fff; background-color: #2ecc71; border-radius: 4px; margin-bottom: 5px;">Активен</span>
                         {% else %}
                             <span style="display: inline-block; padding: 2px 8px; font-size: 0.8em; color: #fff; background-color: #95a5a6; border-radius: 4px; margin-bottom: 5px;">Неактивен</span>
                         {% endif %}
 
-                        {% if request.session.get('role') in ['admin', 'manager'] and emp.is_active %}
-                        <form action="/employees/{{ emp.id }}/deactivate" method="post" style="margin-top: 5px;" onsubmit="return confirm('Вы уверены, что хотите деактивировать сотрудника {{ emp.full_name }}?');">
+                        {% if request.session.get('role') in ['admin', 'manager'] and emp.active %}
+                        <form action="/employees/{{ emp.id }}/deactivate" method="post" style="margin-top: 5px;">
                             <button type="submit" style="background: transparent; color: #e74c3c; border: 1px solid #e74c3c; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85em;">Уволить</button>
                         </form>
                         {% endif %}

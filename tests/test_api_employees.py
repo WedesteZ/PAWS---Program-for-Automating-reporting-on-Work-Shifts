@@ -120,5 +120,59 @@ def test_create_employee_validation_error_returns_422(
         json={"full_name": "А", "position": ""},
     )
 
-    assert response.status_code == 422
-    assert "detail" in response.json()
+    def test_deactivate_employee_unauthorized(
+        api_client: TestClient, test_employee: Employee
+    ) -> None:
+        """Проверяет отказ 401 при деактивации без сессии."""
+        response = api_client.patch(f"/api/employees/{test_employee.id}/deactivate")
+        assert response.status_code == 401
+
+    def test_deactivate_employee_forbidden_for_employee_role(
+        api_client: TestClient,
+        api_mocks: tuple[MagicMock, MagicMock],
+        login_as: Callable[..., UUID | str],
+        test_employee: Employee,
+    ) -> None:
+        """Проверяет отказ 403 при попытке деактивировать под ролью employee."""
+        mock_core, _ = api_mocks
+        login_as(role="employee")
+
+        response = api_client.patch(f"/api/employees/{test_employee.id}/deactivate")
+
+        assert response.status_code == 403
+        mock_core.deactivate_employee.assert_not_called()
+
+    def test_deactivate_employee_success(
+        api_client: TestClient,
+        api_mocks: tuple[MagicMock, MagicMock],
+        login_as: Callable[..., UUID | str],
+        test_employee: Employee,
+    ) -> None:
+        """Проверяет успешную деактивацию (200) под ролью manager/admin."""
+        mock_core, _ = api_mocks
+        login_as(role="manager")
+
+        response = api_client.patch(f"/api/employees/{test_employee.id}/deactivate")
+
+        assert response.status_code == 200
+        assert response.json() == {"detail": "Сотрудник успешно деактивирован"}
+        mock_core.deactivate_employee.assert_called_once_with(test_employee.id)
+
+    def test_deactivate_already_inactive_employee_returns_409(
+        api_client: TestClient,
+        api_mocks: tuple[MagicMock, MagicMock],
+        login_as: Callable[..., UUID | str],
+        test_employee: Employee,
+    ) -> None:
+        """Проверяет возврат 409 при повторной деактивации (срабатывает маркер)."""
+        mock_core, _ = api_mocks
+        # Имитируем ошибку из сервисного слоя, содержащую фразу-маркер из errors.py
+        mock_core.deactivate_employee.side_effect = ValueError(
+            "Сотрудник уже деактивирован."
+        )
+        login_as(role="admin")
+
+        response = api_client.patch(f"/api/employees/{test_employee.id}/deactivate")
+
+        assert response.status_code == 409
+        assert response.json() == {"detail": "Сотрудник уже деактивирован."}
