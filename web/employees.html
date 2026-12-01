@@ -10,7 +10,11 @@
     <hr style="border: 0; border-top: 1px solid #eee; margin-bottom: 20px;">
 
     <!-- Форма добавления сотрудника -->
-{% if request.session.get('role') in ['admin', 'manager'] %}
+{% if request.session.get('role') in ['admin', 'manager'] and emp.active %}
+    <form action="/employees/{{ emp.id }}/deactivate" method="post" style="margin-top: 5px;" onsubmit="return confirm('Вы уверены, что хотите деактивировать сотрудника {{ emp.full_name }}?');">
+        <button type="submit" style="background: transparent; color: #e74c3c; border: 1px solid #e74c3c; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85em;">Уволить</button>
+    </form>
+{% endif %}
 <div style="background: #f9f9f9; padding: 20px; border-radius: 6px; margin-bottom: 30px; border: 1px solid #e1e1e1;">
     <h3>Добавить нового сотрудника</h3>
     <form method="POST" action="/employees/add" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">

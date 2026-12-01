@@ -57,8 +57,11 @@ class ShiftService:
         """Проверяет смену и её связь с БД. Возвращает список ошибок."""
         errors = []
 
-        if employees.get(shift.employee_id) is None:
+        employee = employees.get(shift.employee_id)
+        if employee is None:
             errors.append("Сотрудник с таким ID не найден")
+        elif not employee.active:
+            errors.append("Нельзя назначить смену деактивированному сотруднику")
 
         errors += shift.validate()
 
