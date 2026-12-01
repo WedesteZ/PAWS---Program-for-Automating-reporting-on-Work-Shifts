@@ -22,6 +22,11 @@ class EmployeeRepository(ABC):
     def list_all(self) -> list[Employee]:
         """Возвращает всех сотрудников, отсортированных по ФИО."""
 
+    @abstractmethod
+    def update(self, employee: Employee) -> None:
+        """Обновляет данные сотрудника."""
+        pass
+
 
 class UserRepository(ABC):
     """Контракт хранилища учётных записей."""

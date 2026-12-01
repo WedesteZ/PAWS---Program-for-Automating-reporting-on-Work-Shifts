@@ -50,15 +50,11 @@ class EmployeeService:
         """
         with self.session_factory.begin() as session:
             repo = self.employee_repo(session)
-
-            # Убедитесь, что в репозитории (SqlEmployeeRepository) реализован метод get_by_id
-            employee = repo.get_by_id(employee_id)
-
+            employee = repo.get(employee_id)
             if not employee:
                 raise ValueError(f"Сотрудник с ID {employee_id} не найден.")
-
-            if not employee.is_active:
+            if not employee.active:
                 raise ValueError("Сотрудник уже деактивирован.")
 
             employee.deactivate()
-            # session.begin() автоматически выполнит commit() при успешном выходе из блока with
+            repo.update(employee)

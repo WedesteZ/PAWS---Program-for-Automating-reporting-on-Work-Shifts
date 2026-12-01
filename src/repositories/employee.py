@@ -55,3 +55,16 @@ class SqlEmployeeRepository(EmployeeRepository):
         """Возвращает всех сотрудников, отсортированных по ФИО."""
         rows = self.session.scalars(select(EmployeeOrm).order_by(EmployeeOrm.full_name))
         return [employee_to_domain(row) for row in rows]
+
+    def update(self, employee: Employee) -> None:
+        """Обновляет данные сотрудника в БД."""
+        row = self.session.get(EmployeeOrm, employee.id)
+        if row:
+            row.full_name = employee.full_name
+            row.position = employee.position
+            row.department = employee.department
+            row.hire_date = employee.hire_date
+            row.phone = employee.phone
+            row.email = employee.email
+            row.is_active = employee.active
+            self.session.flush()
