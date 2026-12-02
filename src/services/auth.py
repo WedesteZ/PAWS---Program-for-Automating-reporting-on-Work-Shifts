@@ -86,10 +86,16 @@ class AuthManager:
         """Проверяет учётные данные и возвращает пользователя при успехе.
 
         Raises:
-            ValueError: если логин или пароль неверны.
+            ValueError: если логин/пароль неверны или сотрудник деактивирован.
         """
         with self.session_factory() as session:
             user = self.user_repo(session).get_by_username(username)
-        if user is None or not verify_password(password, user.password_hash):
-            raise ValueError("Неверное имя пользователя или пароль")
-        return user
+
+            if user is None or not verify_password(password, user.password_hash):
+                raise ValueError("Неверное имя пользователя или пароль")
+
+            employee = self.employee_repo(session).get(user.employee_id)
+            if employee is not None and not employee.active:
+                raise ValueError("Учетная запись деактивирована.")
+
+            return user

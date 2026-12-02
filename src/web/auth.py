@@ -3,8 +3,7 @@
 from fastapi import APIRouter, Form, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-# Добавлен импорт paws_core
-from src.container import auth_manager, paws_core
+from src.container import auth_manager
 from src.web.common import templates
 
 router = APIRouter(include_in_schema=False)
@@ -25,17 +24,6 @@ async def login_post(
     """Обрабатывает данные формы авторизации."""
     try:
         user = auth_manager.login(username, password)
-
-        # --- ПРОВЕРКА СТАТУСА ---
-        # Ищем сотрудника, чтобы убедиться, что он не деактивирован
-        employee = next(
-            (emp for emp in paws_core.list_employees() if str(emp.id) == str(user.employee_id)),
-            None
-        )
-        if employee and not employee.active:
-            raise ValueError("Учетная запись деактивирована.")
-        # ------------------------
-
         request.session["user"] = getattr(user, "username", str(user))
         request.session["role"] = user.role.value
         request.session["user_id"] = str(user.employee_id)
